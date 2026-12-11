@@ -1,0 +1,13 @@
+{
+  "name": "raster-tile-press",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {"node": ">=22"},
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "start": "node tools/serve.mjs",
+    "test": "node --test test/model.test.mjs test/raster.test.mjs test/proof.test.mjs",
+    "test:browser": "node --test test/browser.test.mjs"
+  }
+}
