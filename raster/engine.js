@@ -108,6 +108,9 @@ export class RasterEngine {
       this.context, this.camera, this.drawing.paper, this.tasks, this.cache, this.getOverlay()
     );
     const end = performance.now();
+    const fallbackCount = composition.fallback.length;
+    const missingCount = composition.missing.length;
+    const transition = fallbackCount > 0 || missingCount > 0 || this.queue.size > 0;
     this.observer.frame({
       ...work,
       reason: this.reason,
@@ -120,6 +123,13 @@ export class RasterEngine {
       needed: this.tasks.length,
       visible: composition.count,
       drawn: composition.drawn,
+      fallback: composition.fallback,
+      missing: composition.missing,
+      fallbackCount,
+      missingCount,
+      // complete：当前视野全部由当前档块成图，可用于判定新档是否成图；
+      // transition：仍含旧档兜底块、空块或待绘队列，只代表过渡画面。
+      frameState: transition ? 'transition' : 'complete',
       pending: this.queue.size,
       stageBytes: composition.stageBytes,
       cache: this.cache.report(),

@@ -26,6 +26,8 @@ if (checking) {
   mountInspection(host);
 } else {
   const bench = new Workbench(host);
+  // 本机回环工作台：暴露实例便于 DevTools 与自动化测试驱动镜头和读取帧记录。
+  window.workbench = bench;
   window.addEventListener('pagehide', event => {
     if (!event.persisted) {
       bench.destroy();

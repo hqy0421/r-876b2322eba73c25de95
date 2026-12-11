@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { access, mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { access, mkdtemp, readFile, readdir, rm, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -184,7 +184,16 @@ export async function openChromium() {
         const names = await readdir(downloads).catch(() => []);
         return names.find(name => !name.endsWith('.crdownload') && match(name));
       });
-      return path.join(downloads, file);
+      const target = path.join(downloads, file);
+      // Chromium 可能先创建目标文件再写入，轮询到字节数连续两次稳定且非空，避免读到半成品。
+      let previous = -1;
+      await until(async () => {
+        const size = (await stat(target)).size;
+        const stable = size > 0 && size === previous;
+        previous = size;
+        return stable;
+      });
+      return target;
     }
     return {
       evaluate,
@@ -215,7 +224,9 @@ export async function choose(browser, id, value) {
 
 export async function stageReady(browser) {
   return until(() => browser.evaluate(`(() => {
-    const progress = document.querySelector('#frame-counts dd');
+    const terms = [...document.querySelectorAll('#frame-counts dt')];
+    const progressTerm = terms.find(dt => dt.textContent.trim() === '进度');
+    const progress = progressTerm?.nextElementSibling;
     if (!progress) return null;
     const [visible, needed] = progress.textContent.split(' / ').map(part => parseInt(part, 10));
     return visible === needed ? progress.textContent : null;

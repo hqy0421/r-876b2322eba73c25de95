@@ -231,6 +231,10 @@
     background: #c1d6cb;
   }
 
+  .raster-fallback {
+    background: #e3c27e;
+  }
+
   .raster-empty {
     background: #e8ddd3;
   }

@@ -23,10 +23,13 @@ export function percent(value) {
 
 export function frameFields(frame) {
   return [
+    ['帧状态', frame.frameState === 'complete' ? '当前档已成图' : '过渡画面'],
     ['进度', frame.visible + ' / ' + frame.needed + ' 块'],
     ['分辨率档', frame.level === null ? '—' : frame.level + ' px/u'],
     ['本帧栅格', frame.tiles.length + ' 块'],
     ['队列', frame.pending + ' 块'],
+    ['旧档兜底', (frame.fallbackCount ?? 0) + ' 块'],
+    ['无兜底空块', (frame.missingCount ?? 0) + ' 块'],
     ['缓存估计', bytesText(frame.cache.bytes) + ' / ' + bytesText(frame.cache.budget)],
     ['画布估计', bytesText(frame.stageBytes)],
     ['光栅耗时', msText(frame.rasterMs)],

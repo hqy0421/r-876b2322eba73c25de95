@@ -7,12 +7,24 @@ function describeCell(tile) {
   if (tile.fresh) {
     return coordinate + (tile.visible ? ' 新绘入屏 ' : ' 新绘未入屏 ') + msText(tile.time);
   }
+  if (tile.fallback) {
+    return coordinate + ' 旧档兜底（' + tile.fallbackLevel + ' px/u）';
+  }
+  if (tile.missing) {
+    return coordinate + ' 无兜底空块';
+  }
   return coordinate + (tile.visible ? ' 复用' : ' 未入屏');
 }
 
 function tileClass(tile) {
   if (tile.fresh && tile.visible) {
     return 'map-cell raster-new';
+  }
+  if (tile.fallback) {
+    return 'map-cell raster-fallback';
+  }
+  if (tile.missing) {
+    return 'map-cell raster-empty';
   }
   if (tile.visible) {
     return 'map-cell raster-retained';
@@ -24,7 +36,8 @@ function legend() {
   const items = [
     ['raster-new', '本帧新绘入屏'],
     ['raster-retained', '沿用已驻留图块'],
-    ['raster-empty', '未入屏']
+    ['raster-fallback', '旧档兜底区域'],
+    ['raster-empty', '无兜底空块']
   ];
   return element('div', { className: 'raster-legend' }, items.map(([kind, caption]) => {
     return element('span', { className: kind, text: caption });
@@ -72,6 +85,8 @@ export class FrameMonitor {
       ['帧', '#' + shown.sequence + ' · ' + shown.reason],
       ['完成情况', sampleReadyLabel(shown)],
       ['图块原点', tiles ? tiles.startCol + ', ' + tiles.startRow : '—'],
+      ['旧档兜底', tiles?.fallback ?? 0],
+      ['无兜底空块', tiles?.missing ?? 0],
       ['非当前视野新绘', tiles?.foreign ?? 0],
       ['近帧工作范围', msText(short) + ' 至 ' + msText(long)]
     ]);

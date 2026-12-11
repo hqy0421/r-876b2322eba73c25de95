@@ -1,5 +1,8 @@
 const LABELS = { cold: '冷样', warm: '暖样' };
 
+// 帧证据把过渡画面与可用于判定新档是否成图的采样分清：
+// frameState 为 complete 时当前视野全部由当前档块成图；
+// transition 时附带旧档兜底块与无兜底空块的明细，不得当作新档成图证据。
 export function frameSample(frame, trail) {
   if (!frame) {
     return null;
@@ -7,12 +10,18 @@ export function frameSample(frame, trail) {
   return {
     frame: frame.sequence,
     reason: frame.reason,
+    frameState: frame.frameState,
+    stateLabel: frame.frameState === 'complete' ? '当前档已全部成图（可判定）' : '过渡画面（不可判定新档成图）',
     drawing: frame.drawing,
     edition: frame.edition,
     backend: frame.backend,
     level: frame.level,
     needed: frame.needed,
     displayed: frame.visible,
+    fallbackCount: frame.fallbackCount,
+    missingCount: frame.missingCount,
+    fallback: frame.fallback,
+    missing: frame.missing,
     queued: frame.pending,
     cache: frame.cache,
     canvasBytes: frame.stageBytes,
@@ -58,7 +67,12 @@ export class TrialBook {
   }
 
   record(kind, log) {
-    const sample = frameSample(log.last, log.window());
+    return this.recordFrame(kind, log.last, log);
+  }
+
+  // 允许指定一帧（例如过渡期间抓到的帧）记录，避免它被后续完成帧顶替。
+  recordFrame(kind, frame, log) {
+    const sample = frameSample(frame, log.window());
     if (!sample) {
       return null;
     }
@@ -79,7 +93,7 @@ export class TrialBook {
 
   packet() {
     return {
-      format: 'raster-tile-press/frames-1',
+      format: 'raster-tile-press/frames-2',
       savedFrame: this.savedFrame,
       trials: { ...this.slots },
       comparison: this.comparison()
